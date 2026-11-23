@@ -1,9 +1,9 @@
 // Parent-device page for Live Guard. Sits next to the phone while a call is on speaker, sends short
 // audio clips to the server, and shows/speaks a warning when the server raises the alert.
-import { STR } from './i18n.js?v=20261120b';
-import { LSTR } from './i18n-live.js?v=20261120b';
-import { el, icon, ICONS, translator, beep, vibrate, unlockAudio } from './ui-kit.js?v=20261120b';
-import { startChunkRecorder } from './recorder.js?v=20261120b';
+import { STR } from './i18n.js?v=20261124a';
+import { LSTR } from './i18n-live.js?v=20261124a';
+import { el, icon, ICONS, translator, beep, vibrate, unlockAudio, markedText, suspiciousList, verdictBox } from './ui-kit.js?v=20261124a';
+import { startChunkRecorder } from './recorder.js?v=20261124a';
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } } };
 let lang = store.get('rakshak.lang') || ((navigator.language || '').toLowerCase().startsWith('hi') ? 'hi' : 'en');
@@ -17,6 +17,7 @@ let code = (location.hash || '').replace('#', '').trim().toUpperCase().replace(/
 const solo = code.length !== 6;
 let recorder = null, wakeLock = null, queue = Promise.resolve(), pending = 0, lastSeq = 0, view = 'setup', trouble = false, audioEl = null;
 let levelEl = null;
+let es = null, liveState = null; // the session's live state (words heard, alert), streamed from the server
 
 for (const b of document.querySelectorAll('.seg-btn')) b.addEventListener('click', () => { lang = b.dataset.lang; store.set('rakshak.lang', lang); langFromSession = true; render(); });
 
@@ -55,6 +56,19 @@ function renderOn() {
   const kids = [
     el('h2', 'listening', t('listenOn')), meter, el('p', 'muted small', t('listenLevel')),
   ];
+  const s = liveState;
+  const extra = [];
+  if (s?.alert) {
+    const a = s.alert; const c = el('section', 'card alertcard');
+    c.append(verdictBox(a.verdict, t('v_' + a.verdict), t(a.verdict === 'likely_scam' ? 'listenScamBody' : 'listenWarnBody')), markedText(a.text, a.highlights));
+    if (a.highlights.some((h) => h.kind === 'strong')) c.append(el('p', 'res-h', t('capSus')), suspiciousList(a.highlights, 'strong'));
+    c.append(el('p', 'res-h', t('capWhy')), el('p', '', a.explanation));
+    const nx = el('div', 'next'); nx.append(el('h3', '', t('capNext')), el('p', 'big', a.nextStep)); if (a.helpLine) nx.append(el('p', 'help', a.helpLine));
+    c.append(nx); extra.push(c);
+  }
+  const heard = el('section', 'card'); heard.append(el('p', 'res-h', t('guardHeard')));
+  heard.append(s?.latest?.text ? markedText(s.latest.text, s.latest.highlights) : el('p', 'muted', t('guardNoWords')));
+  extra.push(heard);
   if (!solo) kids.push(el('p', 'notice', t('listenWatching', { c: code })));
   else {
     const link = `${location.origin}/guard#${code}`;
@@ -63,7 +77,7 @@ function renderOn() {
   }
   if (trouble) kids.push(el('p', 'banner', t('listenTrouble')));
   kids.push(stop);
-  app.append(card(...kids));
+  app.append(card(...kids), ...extra);
 }
 
 // ---------- start / stop ----------
@@ -87,10 +101,22 @@ async function start() {
     return render();
   }
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
-  view = 'on'; trouble = false; render();
+  view = 'on'; trouble = false; liveState = null; render();
+  follow();
+}
+
+// Show what is being heard and why an alert was raised. If streaming is unavailable, the alert still arrives with
+// each audio upload (below), so this is a view only.
+function follow() {
+  try {
+    es = new EventSource(`/api/live/stream?code=${code}`);
+    es.onmessage = (e) => { try { liveState = JSON.parse(e.data); } catch { return; } if (view === 'on') render(); };
+  } catch { es = null; }
 }
 
 async function stopAll(wipe) {
+  if (es) { es.close(); es = null; }
+  liveState = null;
   if (recorder) { try { recorder.stop(); } catch { /* ignore */ } recorder = null; }
   try { await wakeLock?.release(); } catch { /* ignore */ } wakeLock = null;
   if (wipe) { try { await fetch('/api/live/end', { method: 'POST', headers: { 'x-session-code': code } }); } catch { /* ignore */ } }

@@ -1,9 +1,9 @@
 {
-  "calls": 1008,
+  "calls": 1257,
   "failedCalls": 0,
-  "promptTokens": 991134,
-  "completionTokens": 105079,
+  "promptTokens": 1284776,
+  "completionTokens": 131018,
   "sttSeconds": 63.729749999999996,
-  "estRs": 37.349463,
-  "updated": "2026-11-20T20:26:56.652Z"
+  "estRs": 47.84604,
+  "updated": "2026-11-23T23:39:51.809Z"
 }

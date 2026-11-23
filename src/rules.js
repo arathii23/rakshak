@@ -97,7 +97,8 @@ const META_SCAM = re(
 
 
 const MONEY_WORDS = String.raw`rupees?|rupaye|rupay|inr|lakhs?|lacs?|hazaar|hajaar|thousand|paise|paisa|money|amount|funds?|fees?|fine|penalty|charges?|deposit|jurmana|bail|settlement|पैसे|पैसा|रुपये|रुपए|राशि|लाख|हज़ार|हजार|जुर्माना|फीस|शुल्क|जमानत`;
-const MONEY_OBJ = String.raw`(?:${wb(MONEY_WORDS)}|₹\s?\d+|(?<![${LET}])rs\.?\s?\d+|\d{3,})`;
+// Amounts may be written with commas (₹50,000, 1,00,000): match them whole, never from the middle of a number.
+const MONEY_OBJ = String.raw`(?:${wb(MONEY_WORDS)}|₹\s?\d(?:[\d,]*\d)?|(?<![${LET}])rs\.?\s?\d(?:[\d,]*\d)?|(?<![\d,])\d{1,3}(?:,\d{2,3})+(?!\d)|(?<![\d,])\d{3,})`;
 const MONEY_TARGET = wb(
   String.raw`account|a/c|upi|qr\s*code|qr|gpay|google\s*pay|phonepe|paytm|wallet|khata|khate|खाते|खाता|अकाउंट|यूपीआई`,
 );

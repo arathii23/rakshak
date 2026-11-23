@@ -219,3 +219,29 @@ test('live privacy: transcript words never appear in server logs or error bodies
   assert.ok(!s.logs.some((l) => l.includes(code)), 'session code leaked into logs (query strings are never logged)');
   await s.close();
 });
+
+test('live: the AI looks at every chunk that brings new words (a scam can turn in one sentence)', async () => {
+  const s = await start({ sarvam: stub({ transcripts: ['Hello sir I am calling from your bank today', 'we noticed some activity on your account sir', 'please tell me the code you just received now'] }) });
+  const code = await create(s);
+  for (let i = 0; i < 3; i++) await chunk(s, code);
+  const aiCalls = s.calls.filter((c) => c.url.endsWith('/v1/chat/completions')).length;
+  assert.equal(aiCalls, 3);
+  await s.close();
+});
+
+test('live: a later answer at the same level refreshes the alert evidence without a second buzz', async () => {
+  let n = 0;
+  const ai = () => (++n === 1
+    ? { verdict: 'likely_scam', quotes: [{ quote: 'digital arrest', why: 'scam phrase' }], explanation: 'First answer.' }
+    : { verdict: 'likely_scam', quotes: [{ quote: 'pay fifty thousand', why: 'asks for money' }], explanation: 'Second answer.' });
+  const s = await start({ sarvam: stub({ transcripts: ['You are under digital arrest do not tell anyone', 'now you must pay fifty thousand to this account'], ai }) });
+  const code = await create(s);
+  const a = await chunk(s, code);
+  const b = await chunk(s, code);
+  assert.equal(a.body.alertLevel, 'likely_scam'); assert.equal(a.body.alertSeq, 1);
+  assert.equal(b.body.alertSeq, 1); // no new alert, so no new buzz
+  const st = await state(s, code);
+  assert.equal(st.alert.explanation, 'Second answer.');
+  assert.match(st.alert.text, /pay fifty thousand/);
+  await s.close();
+});

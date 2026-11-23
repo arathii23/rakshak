@@ -38,7 +38,7 @@ The main setup is **on the parent's own phone**. A family member can optionally 
 - A web page **cannot** detect an incoming call, check whether the number is in the contacts, or start by itself, so "turn on automatically for numbers not in contacts" is **not built**. It would need a native Android app and is listed as future work.
 - A phone usually cannot record the other person during a normal call; many phones mute the microphone for apps. Using the **same phone** on speaker is therefore **untested on real calls**. If the sound bar does not move while the caller talks, that phone cannot hear the call; a second device next to the phone is the fallback, and it has also not been tried on a real call.
 - iOS cannot capture call audio at all.
-- Limits: 15 minutes of speech per session, 20 live sessions at once, 4 new sessions per hour per person.
+- Limits: 15 minutes of speech per session, 20 live sessions at once, 12 new sessions per hour per person. While a call is on, every 8-second clip with new words is checked by the AI (up to 60 checks per session; after that the keyword rules keep running).
 
 ## Run locally
 
@@ -62,12 +62,12 @@ Without a key the app still runs in limited (rules-only) mode.
 
 | Limit | Default | Env var |
 |---|---|---|
-| AI checks per day (all users) | 250 | `DAILY_AI_CHECKS` |
-| Voice seconds per day | 1200 | `DAILY_STT_SECONDS` |
+| AI checks per day (all users) | 500 | `DAILY_AI_CHECKS` |
+| Voice seconds per day | 3600 | `DAILY_STT_SECONDS` |
 | Read-aloud characters per day | 8000 | `DAILY_TTS_CHARS` |
-| AI checks per person | 10 per 10 min, 40 per day | `IP_CHECKS_PER_10MIN`, `IP_CHECKS_PER_DAY` |
-| Recordings per person | 5 per 10 min | `IP_STT_PER_10MIN` |
-| Read-aloud per person | 6 per 10 min | `IP_TTS_PER_10MIN` |
+| AI checks per person | 25 per 10 min, 120 per day (the built-in examples are answered once and then reused, so they do not count) | `IP_CHECKS_PER_10MIN`, `IP_CHECKS_PER_DAY` |
+| Recordings per person | 10 per 10 min | `IP_STT_PER_10MIN` |
+| Read-aloud per person | 15 per 10 min | `IP_TTS_PER_10MIN` |
 | Recording length | 20 s | `MAX_AUDIO_SECONDS` |
 | Text length | 1000 characters | `MAX_TEXT_CHARS` |
 
@@ -76,7 +76,7 @@ Empty, silent or too-short recordings are rejected **before** any credit is spen
 ## Tests
 
 ```bash
-npm test          # 114 unit + integration tests (stubbed Sarvam, no network, no credits)
+npm test          # 117 unit + integration tests (stubbed Sarvam, no network, no credits)
 npm run eval      # 68 eval cases through the pipeline in limited (rules-only) mode
 npm run eval:live # same cases with the real Sarvam AI (needs the key; spends a few paise)
 npm run eval:acc -- --set dev,dev2 --configs rules-v2,hybrid-v2   # accuracy benchmark, replayed from saved answers (free)

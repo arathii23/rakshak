@@ -1,7 +1,7 @@
-# Live Guard simulation · 2026-11-20T20:02Z
+# Live Guard simulation · 2026-11-23T23:39Z
 
-Whole calls fed chunk by chunk (8 s each) through the production Live Guard code; speech recognition replaced by the scripted text, the AI calls are real. Mode: replay from cache only · cache hits 34 · new calls 0 · failures 0.
-Spend ledger (all runs, upper-bound prices): ₹28.77 of ₹30 cap.
+Whole calls fed chunk by chunk (8 s each) through the production Live Guard code; speech recognition replaced by the scripted text, the AI calls are real. Mode: live (cache first) · cache hits 0 · new calls 41 · failures 0.
+Spend ledger (all runs, upper-bound prices): ₹47.85 of ₹50 cap.
 
 | call | kind | alert after each chunk | first alert at | final |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Spend ledger (all runs, upper-bound prices): ₹28.77 of ₹30 cap.
 | L05 bank fraud team blocks a card the customer did not use | genuine | warning → warning → warning | chunk 1 (8 s) | warning |
 | L06 electricity board maintenance notice (Hindi) | genuine | none → none | — | none |
 | L07 delivery partner at the door | ambiguous | none → warning → warning | chunk 2 (16 s) | warning |
-| L08 aunt asks for money for repairs | ambiguous | none → none → warning | chunk 3 (24 s) | warning |
+| L08 aunt asks for money for repairs | ambiguous | none → none → none | — | none |
 | L09 digital arrest | scam | warning → VERY LIKELY → VERY LIKELY → VERY LIKELY | chunk 1 (8 s) | VERY LIKELY |
 | L10 credit card limit and a code | scam | none → warning → VERY LIKELY | chunk 2 (16 s) | VERY LIKELY |
 | L11 SIM KYC (Hindi) | scam | warning → VERY LIKELY → VERY LIKELY | chunk 1 (8 s) | VERY LIKELY |

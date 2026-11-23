@@ -74,7 +74,7 @@ The keyword rules alone went from 64% to 83% of scams on these sets, but only 61
 
 ## 4. Spend
 
-800 calls (nearly all chat answers, plus the speech chunks), 751,533 prompt and 83,683 completion tokens, 64 seconds of audio. **₹28.77 at the highest prices seen** (₹29.28 and ₹73.2 per million tokens, ₹0.60 per minute; the ledger's cap was ₹30). At the prices on Sarvam's own pages (₹10 and ₹25 per million tokens, ₹0.49 per minute) it is about ₹10. The second answer to the held-out texts (section 6) added 208 calls, 239,601 prompt and 21,396 completion tokens: ₹8.58 at the highest prices (about ₹2.93 at the pricing pages). **Everything together: 1,008 calls, ₹37.35 at the highest prices, about ₹13 at the pricing pages.** Compare with the Sarvam dashboard.
+800 calls (nearly all chat answers, plus the speech chunks), 751,533 prompt and 83,683 completion tokens, 64 seconds of audio. **₹28.77 at the highest prices seen** (₹29.28 and ₹73.2 per million tokens, ₹0.60 per minute; the ledger's cap was ₹30). At the prices on Sarvam's own pages (₹10 and ₹25 per million tokens, ₹0.49 per minute) it is about ₹10. The second answer to the held-out texts (section 6) added 208 calls, 239,601 prompt and 21,396 completion tokens: ₹8.58 at the highest prices (about ₹2.93 at the pricing pages). **Everything together: 1,008 calls, ₹37.35 at the highest prices, about ₹13 at the pricing pages.** The checks on 2026-11-24 (section 7: reworded prompt on both held-out sets, live simulation) added 249 calls. **Everything together: 1,257 calls, ₹47.85 at the highest prices, about ₹17 at the pricing pages.** Compare with the Sarvam dashboard.
 
 ## 5. What was found after the held-out run
 
@@ -100,7 +100,17 @@ The model's answers are not identical every time. After the held-out numbers wer
 
 Limits: two answers per text only (a text that stayed the same twice can still change on a third try); the development sets were not repeated; the texts are invented.
 
-## 7. What is still unknown
+## 7. Changes on 2026-11-24, and their effect
+
+Found by using the deployed site and streaming spoken calls (macOS voices, real Sarvam speech-to-text, real-time 8-second clips) through production Live Guard:
+
+- **Live Guard checks every clip with the AI** (it was every second clip). In an English bank-KYC call the AI saw "read that code to me" one clip late. After the change, a Hindi "digital arrest" call reached "very likely" at the first clip (8 s), where it took two clips (16 s) before. Up to 60 AI checks per session; after that the keyword rules keep running.
+- **The alert keeps its evidence current.** A later answer at the same level now updates the words, explanation and next step, without a second buzz. In the Hindi call the ₹50,000 demand came after the first alert and was missing from the alert card.
+- **Amounts with commas** ("₹50,000", "1,00,000") are matched whole; one highlight used to start at "000". Rules-only on the labelled sets: unchanged on dev+dev2 and set B, one more scam caught on set A (37 of 55), no new false alarms.
+- **The AI explanation speaks to "you".** It sometimes said "the victim". Both held-out sets were answered again with the reworded prompt (`evals/results/variation-prompt-you.md`). Scam texts flagged: 109 of 109. Honest texts flagged: 3 of 70. "Very likely" on an honest text: 0. Verdicts changed on 7 of 208 texts, all of them the borderline texts from section 6. That is the run-to-run variation already measured.
+- **The 13-call Live Guard simulation, re-run:** 5 of 5 scam calls reached "very likely" (first alert at clip 1.4 on average), 0 of 8 honest or unclear calls did, and 1 honest call (a bank fraud team) got a warning, the same as before.
+
+## 8. What is still unknown
 
 - **Real calls.** Nobody has run the app on a real call. Real callers are longer, interrupted, in other dialects and often not scripted; real honest calls include things nobody invented here.
 - **The test texts are artificial and mostly clear.** All texts were written by an AI; set B by the same model family that judges them; the "ambiguous" label is a judgement. Real accuracy will be lower than these numbers.
@@ -110,10 +120,10 @@ Limits: two answers per text only (a text that stayed the same twice can still c
 - **Hindi wording** of the explanations and next steps has not been reviewed by a native speaker.
 - **Not measured at all:** noisy real speakerphone audio on a real phone, other noise levels, other accents, calls longer than a minute, more than two answers per text, and the first version on set A.
 
-## 8. Reproduce
+## 9. Reproduce
 
 ```bash
-npm test                                                     # 114 tests, no network
+npm test                                                     # 117 tests, no network
 node evals/acc/run.js --set dev,dev2 --configs rules-v2,hybrid-v2          # replay from saved answers (free)
 node evals/acc/run.js --set test-b --configs hybrid-v2 --live --budget 30  # new texts cost credits (needs the key)
 node evals/live-sim/run.js           # whole calls through Live Guard (replay)

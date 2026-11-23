@@ -9,6 +9,7 @@ import { analyze } from './src/analyze.js';
 import { inspectWav } from './src/wav.js';
 import { HttpError } from './src/http-error.js';
 import { createLive } from './src/live.js';
+import { EXAMPLES } from './public/i18n.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(here, 'public');
@@ -16,6 +17,10 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json; charset=utf-8', '.ico': 'image/x-icon',
 };
+// The built-in example texts are fixed and public, so their answers are kept for a while and reused: a visitor
+// who clicks every example gets instant, consistent answers and spends no credits. Nothing a user types is kept.
+const EXAMPLE_TEXTS = new Set(EXAMPLES.map((e) => e.text.trim()));
+const EXAMPLE_TTL_MS = 12 * 3600 * 1000;
 const CSP = "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 async function readBody(req, limit) {
@@ -40,6 +45,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now
   const sweeper = setInterval(() => limiter.sweep(), 10 * 60 * 1000); sweeper.unref();
   const sarvam = cfg.apiKey ? createSarvam({ apiKey: cfg.apiKey, baseUrl: cfg.sarvamBase, fetchImpl, timeouts: cfg.timeouts }) : null;
   let inflight = 0;
+  const exampleAnswers = new Map(); // `${lang}|${text}` -> { at, result }, example texts only
   const live = createLive({ sarvam, limiter, cfg, now });
   const liveSweeper = setInterval(() => live.sweep(), 60 * 1000); liveSweeper.unref();
 
@@ -63,6 +69,9 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
     if (!text) throw new HttpError(400, 'empty_text');
     if (text.length > cfg.maxTextChars) throw new HttpError(413, 'text_too_long', { max: cfg.maxTextChars });
+    const exKey = EXAMPLE_TEXTS.has(text) ? `${lang}|${text}` : null;
+    const saved = exKey ? exampleAnswers.get(exKey) : null;
+    if (saved && now() - saved.at < EXAMPLE_TTL_MS) return send(res, 200, saved.result);
 
     // Decide whether the AI may be used. If not, the rule-based limited check still runs, clearly labelled.
     let limitedReason = null;
@@ -78,6 +87,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now
     if (useAi) inflight++;
     try {
       const result = await analyze({ text, lang, sarvam: useAi ? sarvam : null, limitedReason });
+      if (exKey && !result.limited) exampleAnswers.set(exKey, { at: now(), result });
       send(res, 200, result);
     } finally { if (useAi) inflight--; }
   }

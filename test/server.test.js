@@ -4,6 +4,7 @@ import { start, json, chatReply, aiOk, FAKE_KEY } from './helpers.js';
 import { makeWav, RATE } from '../src/wav.js';
 
 const SCAM = 'This is SBI customer care. Your KYC has expired and your account will be blocked today. Please share the OTP we just sent to update it immediately.';
+const TYPED = SCAM + ' Do it within ten minutes.'; // not one of the built-in examples, so never reused
 const sine = (secs, amp = 8000) => makeWav(Int16Array.from({ length: Math.floor(RATE * secs) }, (_, i) => Math.round(amp * Math.sin((2 * Math.PI * 220 * i) / RATE))));
 const silence = (secs) => makeWav(new Int16Array(Math.floor(RATE * secs)));
 const wavHeaders = { 'content-type': 'audio/wav' };
@@ -121,7 +122,7 @@ test('check: limited mode is honest on a genuine call (no false alarm) and on un
 test('limits: per-IP check limit → further checks are limited (rate_limited), AI not called', async () => {
   const s = await start({ env: { IP_CHECKS_PER_10MIN: '2' }, sarvam: aiOk('warning_signs') });
   const out = [];
-  for (let i = 0; i < 4; i++) out.push(await (await s.post('/api/check', { text: SCAM, lang: 'en' })).json());
+  for (let i = 0; i < 4; i++) out.push(await (await s.post('/api/check', { text: TYPED, lang: 'en' })).json());
   assert.deepEqual(out.map((r) => r.limitedReason), [null, null, 'rate_limited', 'rate_limited']);
   assert.equal(s.calls.length, 2);
   await s.close();
@@ -131,19 +132,32 @@ test('limits: global daily AI cap → limited (daily_cap) and resets on the next
   let t = Date.parse('2026-11-20T10:00:00Z');
   const s = await start({ env: { DAILY_AI_CHECKS: '2', IP_CHECKS_PER_10MIN: '99', IP_CHECKS_PER_DAY: '99' }, sarvam: aiOk('warning_signs'), now: () => t });
   const reasons = [];
-  for (let i = 0; i < 3; i++) reasons.push((await (await s.post('/api/check', { text: SCAM, lang: 'en' })).json()).limitedReason);
+  for (let i = 0; i < 3; i++) reasons.push((await (await s.post('/api/check', { text: TYPED, lang: 'en' })).json()).limitedReason);
   assert.deepEqual(reasons, [null, null, 'daily_cap']);
   t += 24 * 3600 * 1000;
-  assert.equal((await (await s.post('/api/check', { text: SCAM, lang: 'en' })).json()).limitedReason, null);
+  assert.equal((await (await s.post('/api/check', { text: TYPED, lang: 'en' })).json()).limitedReason, null);
   await s.close();
 });
 
 test('limits: the rate limit keys on the proxy-supplied client IP, not a spoofable left-most value', async () => {
   const s = await start({ env: { IP_CHECKS_PER_10MIN: '1', TRUST_PROXY_HOPS: '1' }, sarvam: aiOk('warning_signs') });
-  const hit = (xff) => s.post('/api/check', { text: SCAM, lang: 'en' }, { 'x-forwarded-for': xff }).then((r) => r.json());
+  const hit = (xff) => s.post('/api/check', { text: TYPED, lang: 'en' }, { 'x-forwarded-for': xff }).then((r) => r.json());
   assert.equal((await hit('9.9.9.9, 1.1.1.1')).limitedReason, null);          // client 1.1.1.1
   assert.equal((await hit('8.8.8.8, 1.1.1.1')).limitedReason, 'rate_limited'); // same client, different spoofed prefix
   assert.equal((await hit('9.9.9.9, 2.2.2.2')).limitedReason, null);          // a different client
+  await s.close();
+});
+
+test('examples: a built-in example is answered by the AI once, then reused without counting against limits', async () => {
+  const s = await start({ env: { IP_CHECKS_PER_10MIN: '2' }, sarvam: aiOk('likely_scam') });
+  const first = await (await s.post('/api/check', { text: SCAM, lang: 'en' })).json(); // SCAM is the "fake bank KYC" example
+  const again = await (await s.post('/api/check', { text: SCAM, lang: 'en' })).json();
+  assert.equal(first.limitedReason, null);
+  assert.deepEqual(again, first);
+  assert.equal(s.calls.length, 1);
+  for (let i = 0; i < 3; i++) await s.post('/api/check', { text: SCAM, lang: 'en' }); // repeats are free
+  assert.equal((await (await s.post('/api/check', { text: TYPED, lang: 'en' })).json()).limitedReason, null); // only the first answer counted
+  assert.equal((await (await s.post('/api/check', { text: SCAM, lang: 'hi' })).json()).limitedReason, 'rate_limited'); // other language: not saved yet
   await s.close();
 });
 

@@ -58,6 +58,10 @@ const NEXT = {
     en: 'Hang up. Genuine officers do not ask for money or codes over a call. If you are worried, go to your local police station yourself.',
     hi: 'फ़ोन काट दें। असली अधिकारी फ़ोन पर पैसे या कोड नहीं माँगते। चिंता हो तो खुद अपने नज़दीकी थाने जाएँ।',
   },
+  arrest_threat: {
+    en: 'Hang up. Police, CBI and courts do not settle cases or arrests over a phone call, and never ask for money or codes. If you are worried, go to your local police station yourself.',
+    hi: 'फ़ोन काट दें। पुलिस, CBI या अदालत फ़ोन पर केस या गिरफ़्तारी नहीं निपटाते और पैसे या कोड नहीं माँगते। चिंता हो तो खुद अपने नज़दीकी थाने जाएँ।',
+  },
   remote_app: {
     en: 'Hang up. Do not install any app or share your screen. If you already did, uninstall it and call your bank.',
     hi: 'फ़ोन काट दें। कोई ऐप न डालें और स्क्रीन शेयर न करें। अगर कर चुके हैं तो ऐप हटाएँ और बैंक को फ़ोन करें।',

@@ -1,6 +1,6 @@
-import { STR, EXAMPLES } from './i18n.js?v=20261120b';
-import { toWav16k } from './wav-encode.js?v=20261120b';
-import { LSTR } from './i18n-live.js?v=20261120b';
+import { STR, EXAMPLES } from './i18n.js?v=20261124a';
+import { toWav16k } from './wav-encode.js?v=20261124a';
+import { LSTR } from './i18n-live.js?v=20261124a';
 
 const $ = (id) => document.getElementById(id);
 const store = {

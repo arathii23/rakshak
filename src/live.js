@@ -131,8 +131,9 @@ export function createLive({ sarvam, limiter, cfg, now = Date.now }) {
       const rulesScore = rulesOnly.highlights.filter((h) => h.kind === 'strong').length;
       let result = rulesOnly;
 
-      const wantAi = !s.aiBusy && s.aiCalls < cfg.live.aiPerSession && window !== s.lastAiText && words >= 6
-        && (s.aiCalls === 0 || s.chunks % 2 === 0 || rulesScore > s.lastAiScore);
+      // The AI looks at every chunk that brought new words (a scam call can turn in one sentence), up to a
+      // per-session budget; after that the keyword rules keep running on every chunk.
+      const wantAi = !s.aiBusy && s.aiCalls < cfg.live.aiPerSession && window !== s.lastAiText && words >= 6;
       if (wantAi && limiter.take('checks', 1)) {
         s.aiBusy = true;
         try {
@@ -147,7 +148,9 @@ export function createLive({ sarvam, limiter, cfg, now = Date.now }) {
 
       // The alert only ever goes up during a call; it never quietly returns to "fine".
       const up = SEV[result.verdict] > (SEV[s.alertLevel] ?? -1) && SEV[result.verdict] > 0;
-      const refine = s.alert && SEV[result.verdict] === SEV[s.alertLevel] && result.source === 'ai' && s.alert.source !== 'ai';
+      // Same level again: keep the evidence current (newer words, newer explanation) without a new buzz.
+      // An AI answer is never replaced by a keyword-only one.
+      const refine = s.alert && SEV[result.verdict] === SEV[s.alertLevel] && (result.source === 'ai' || s.alert.source !== 'ai');
       if (up || refine) {
         s.alert = { ...result, text: window, atSeconds: Math.round(s.sttSeconds) };
         if (up) { s.alertSeq++; s.alertLevel = result.verdict; }

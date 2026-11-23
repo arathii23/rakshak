@@ -4,7 +4,7 @@ All test texts are **synthetic**, written by Claude for testing. None are real c
 
 ## 1. Automated tests: `npm test`
 
-Stubbed Sarvam, no network, no credits. **Result of the latest run: 114 tests, 114 pass, 0 fail** (`evals/results/unit-tests-run.txt`).
+Stubbed Sarvam, no network, no credits. **Result of the latest run: 117 tests, 117 pass, 0 fail** (`evals/results/unit-tests-run.txt`).
 
 Covers: rule detection and false positives (single words, "never share your OTP", doorstep delivery OTP, official-channel reminders); AI merge guards (the AI cannot raise a verdict without a quote that exists in the text, one- or two-word quotes and very short texts cannot raise it, "very likely" needs real evidence, the AI finding nothing outvotes one thin keyword hit but never a firm phrase such as call merging, wrong-script explanation falls back); reading a model answer that is cut off or padded with blank lines; matching a slightly mis-copied quote to the user's own words; the rules added for the accuracy work (call merging, a code described without the word OTP, gift cards, payments put as an obligation, retellings, news and advice, a cab driver's PIN) and a guard that the rules on the development sets keep their false-alarm rate low; empty/invalid/too-long input; service failures (HTTP 500, 503, 429, 402, 401, 403, network failure, malformed model output) producing a labelled limited check; masking of long digit strings before they reach the AI; no "safe" verdict and no percentages; recording validation (empty, silent, too short, too long) **before** credits are spent; rate and daily limits; the server log containing no text, audio or IPs; WAV encoder against the server validator; Live Guard sessions (create, chunking, alert only goes up, caps, wipe on end/idle, viewer limits, bad-code limits, SSE refusal).
 
@@ -82,7 +82,7 @@ The proxy measurement used a temporary flag (`DEBUG_IP_DIAG`), now set to 0.
 
 ## 6. Cost caps (not measured spend)
 
-Daily caps: 250 AI checks, 1200 seconds of speech-to-text, 8000 characters of read-aloud. These are caps, not measured spend; the real hard stop is the Sarvam credit balance. Check actual rates on Sarvam's pricing page before relying on any rupee figure.
+Daily caps (raised on 2026-11-24 for live calls, which now get an AI check on every clip): 500 AI checks, 3600 seconds of speech-to-text, 8000 characters of read-aloud. These are caps, not measured spend; the real hard stop is the Sarvam credit balance. Check actual rates on Sarvam's pricing page before relying on any rupee figure.
 
 ## 7. Accuracy evaluation (added 2026-11-21)
 

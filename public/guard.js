@@ -1,7 +1,7 @@
 // Family page for Live Guard: create a code, send the link to the parent's second device, watch alerts live.
-import { STR } from './i18n.js?v=20261120b';
-import { LSTR } from './i18n-live.js?v=20261120b';
-import { el, markedText, suspiciousList, verdictBox, fmtClock, translator, beep, vibrate, unlockAudio } from './ui-kit.js?v=20261120b';
+import { STR } from './i18n.js?v=20261124a';
+import { LSTR } from './i18n-live.js?v=20261124a';
+import { el, markedText, suspiciousList, verdictBox, fmtClock, translator, beep, vibrate, unlockAudio } from './ui-kit.js?v=20261124a';
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } } };
 let lang = store.get('rakshak.lang') || ((navigator.language || '').toLowerCase().startsWith('hi') ? 'hi' : 'en');
@@ -64,7 +64,6 @@ function renderWatch() {
   cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); cp.textContent = t('guardCopied'); } catch { /* ignore */ } });
   const row = el('div', 'actions'); row.append(wa, cp); pair.append(row);
   if (!s || s.status === 'waiting') pair.append(el('p', 'notice', t('guardNeeds')));
-  app.append(pair);
 
   // Status
   const st = el('section', 'card');
@@ -89,6 +88,10 @@ function renderWatch() {
     if (s.latest.text) heard.append(markedText(s.latest.text, s.latest.highlights)); else heard.append(el('p', 'muted', t('guardNoWords')));
     app.append(heard);
   }
+
+  // Before the parent's device starts, pairing comes first; once a call is being heard, the alert and the words
+  // matter most, so pairing moves below them (on a phone the alert is then visible without scrolling).
+  if (!s || s.status === 'waiting') app.prepend(pair); else app.append(pair);
 
   // Controls
   const ctl = el('section', 'card');
